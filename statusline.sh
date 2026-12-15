@@ -5,6 +5,10 @@
 
 export LC_NUMERIC=C   # so numbers print as 11.4, not 11,4
 input=$(cat)
+if ! command -v jq >/dev/null 2>&1; then
+  printf '⚠️ install jq to see the status line (brew install jq / sudo apt install jq) │ ⏰ %s' "$(date +%H:%M)"
+  exit 0
+fi
 j() { printf '%s' "$input" | jq -r "$1 // empty" 2>/dev/null; }
 
 model=$(j '.model.display_name')
@@ -30,7 +34,7 @@ out="🤖 $model"
 [ -n "$week" ] && out="$out │ 7d $(bar "$week") ${week%.*}%$([ -n "$week_reset" ] && left "$week_reset")"
 # Context: tokens used / window size, e.g. "ctx 324k/1000k (32%)"
 if [ -n "$ctx_in" ] && [ -n "$ctx_max" ]; then
-  out="$out │ ctx $(( ctx_in / 1000 ))k/$(( ctx_max / 1000 ))k"
+  out="$out │ ctx $(( ${ctx_in%.*} / 1000 ))k/$(( ${ctx_max%.*} / 1000 ))k"
   [ -n "$ctx" ] && out="$out (${ctx%.*}%)"
 elif [ -n "$ctx" ]; then
   out="$out │ ctx ${ctx%.*}%"
@@ -48,7 +52,7 @@ if [ -n "$dir" ]; then
 fi
 
 # --- Machine-specific part: works on macOS and Linux; anywhere else it stays empty ---
-# Nothing here can break the line: every command is optional and errors are hidden.
+# Every command here is optional; if one fails, that part stays empty.
 mem=""; temp=""
 # Icon by chip temperature (rough bands): ❄️ cool, 🌡️ warm, 🔥 hot, 💥 very hot
 heat() { if [ "$1" -lt 60 ]; then printf '❄️'; elif [ "$1" -lt 80 ]; then printf '🌡️'; elif [ "$1" -lt 95 ]; then printf '🔥'; else printf '💥'; fi; }
